@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>選手分段秒差計算器</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 20px; background-color: #f5f5f7; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #1d1d1f; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        input { flex: 1; padding: 12px; border: 1px solid #d2d2d7; border-radius: 8px; font-size: 16px; min-width: 120px; }
+        button { padding: 12px 20px; background-color: #0071e3; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        button:hover { background-color: #0077ed; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border-bottom: 1px solid #f2f2f2; padding: 12px; text-align: center; }
+        th { background-color: #fafafa; color: #86868b; font-weight: 500; }
+        .diff-plus { color: #d70015; } /* 變慢 */
+        .diff-minus { color: #008026; } /* 變快 */
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🏊 選手分段秒差計算器</h2>
+    
+    <div class="input-group">
+        <input type="text" id="distance" placeholder="距離 (如: 50m)">
+        <input type="text" id="time" placeholder="累積時間 (分:秒.毫秒)">
+        <button onclick="addRecord()">新增數據</button>
+    </div>
+
+    <table id="resultTable">
+        <thead>
+            <tr>
+                <th>距離</th>
+                <th>總時間</th>
+                <th>分段秒數</th>
+                <th>秒差</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+    <br>
+    <button onclick="resetData()" style="background-color: #86868b; width: 100%;">清除所有紀錄</button>
+</div>
+
+<script>
+    let records = [];
+
+    function timeToSeconds(timeStr) {
+        if (!timeStr.includes(':')) return parseFloat(timeStr);
+        const parts = timeStr.split(':');
+        return (parseFloat(parts[0]) * 60) + parseFloat(parts[1]);
+    }
+
+    function secondsToTime(totalSeconds) {
+        const m = Math.floor(totalSeconds / 60);
+        const s = (totalSeconds % 60).toFixed(2);
+        return `${m.toString().padStart(2, '0')}:${s.padStart(5, '0')}`;
+    }
+
+    function addRecord() {
+        const distInput = document.getElementById('distance');
+        const timeInput = document.getElementById('time');
+        
+        if (!timeInput.value) return;
+
+        const currentTime = timeToSeconds(timeInput.value);
+        let splitTime = currentTime;
+
+        if (records.length > 0) {
+            splitTime = currentTime - records[records.length - 1].cumulative;
+        }
+
+        const record = {
+            distance: distInput.value || (records.length + 1) * 50 + "m",
+            cumulativeStr: timeInput.value,
+            cumulative: currentTime,
+            split: splitTime
+        };
+
+        records.push(record);
+        updateTable();
+        
+        timeInput.value = '';
+        timeInput.focus();
+    }
+
+    function updateTable() {
+        const tbody = document.querySelector('#resultTable tbody');
+        tbody.innerHTML = '';
+
+        records.forEach((rec, index) => {
+            let diffStr = "-";
+            let diffClass = "";
+            
+            if (index > 0) {
+                const diff = rec.split - records[index-1].split;
+                const sign = diff > 0 ? "+" : "";
+                diffStr = sign + diff.toFixed(2) + "s";
+                diffClass = diff > 0 ? "diff-plus" : "diff-minus";
+            }
+
+            const row = `<tr>
+                <td>${rec.distance}</td>
+                <td>${rec.cumulativeStr}</td>
+                <td>${secondsToTime(rec.split)}</td>
+                <td class="${diffClass}">${diffStr}</td>
+            </tr>`;
+            tbody.innerHTML += row;
+        });
+    }
+
+    function resetData() {
+        if(confirm("確定要清除所有數據嗎？")) {
+            records = [];
+            updateTable();
+        }
+    }
+</script>
+
+</body>
+</html>
